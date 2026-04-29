@@ -107,71 +107,71 @@ std::string ConfigManager::trim_comment(const std::string& line) {
 void ConfigManager::apply_config() {
     if (config_map_.count("port")) {
         try {
-            server_config_.port = static_cast<uint16_t>(std::stoi(config_map_["port"]));
+            config_.port = static_cast<uint16_t>(std::stoi(config_map_["port"]));
         } catch (...) {}
     }
     
     if (config_map_.count("bind")) {
-        server_config_.bind_address = config_map_["bind"];
+        config_.bind_address = config_map_["bind"];
     }
     
     if (config_map_.count("maxmemory")) {
-        server_config_.maxmemory = parse_size_string(config_map_["maxmemory"]);
+        config_.maxmemory = parse_size_string(config_map_["maxmemory"]);
     }
     
     if (config_map_.count("maxmemory-policy")) {
-        server_config_.maxmemory_policy = config_map_["maxmemory-policy"];
+        config_.maxmemory_policy = config_map_["maxmemory-policy"];
     }
     
     if (config_map_.count("requirepass")) {
-        server_config_.requirepass = config_map_["requirepass"];
+        config_.requirepass = config_map_["requirepass"];
     }
     
     if (config_map_.count("daemonize")) {
-        server_config_.daemonize = config_map_["daemonize"];
+        config_.daemonize = config_map_["daemonize"];
     }
     
     if (config_map_.count("logfile")) {
-        server_config_.logfile = config_map_["logfile"];
+        config_.logfile = config_map_["logfile"];
     }
     
     if (config_map_.count("loglevel")) {
-        server_config_.loglevel = config_map_["loglevel"];
+        config_.loglevel = config_map_["loglevel"];
     }
     
     if (config_map_.count("dbfilename")) {
-        server_config_.rdb_filename = config_map_["dbfilename"];
+        config_.rdb_filename = config_map_["dbfilename"];
     }
     
     if (config_map_.count("appendonly")) {
-        server_config_.appendonly = config_map_["appendonly"];
+        config_.appendonly = config_map_["appendonly"];
     }
     
     if (config_map_.count("appendfilename")) {
-        server_config_.appendfilename = config_map_["appendfilename"];
+        config_.appendfilename = config_map_["appendfilename"];
     }
     
     if (config_map_.count("appendfsync")) {
-        server_config_.appendfsync = config_map_["appendfsync"];
+        config_.appendfsync = config_map_["appendfsync"];
     }
     
     if (config_map_.count("cluster-enabled")) {
-        server_config_.cluster_enabled = config_map_["cluster-enabled"];
+        config_.cluster_enabled = config_map_["cluster-enabled"];
     }
     
     if (config_map_.count("cluster-config-file")) {
-        server_config_.cluster_config_file = config_map_["cluster-config-file"];
+        config_.cluster_config_file = config_map_["cluster-config-file"];
     }
     
     if (config_map_.count("slowlog-log-slower-than")) {
         try {
-            server_config_.slowlog_log_slower_than = std::stoll(config_map_["slowlog-log-slower-than"]);
+            config_.slowlog_log_slower_than = std::stoll(config_map_["slowlog-log-slower-than"]);
         } catch (...) {}
     }
     
     if (config_map_.count("slowlog-max-len")) {
         try {
-            server_config_.slowlog_max_len = static_cast<size_t>(std::stoull(config_map_["slowlog-max-len"]));
+            config_.slowlog_max_len = static_cast<size_t>(std::stoull(config_map_["slowlog-max-len"]));
         } catch (...) {}
     }
 }
@@ -256,7 +256,7 @@ bool ConfigManager::get_bool(const std::string& key, bool default_value) const {
 }
 
 ServerConfig ConfigManager::get_server_config() const {
-    return server_config_;
+    return config_;
 }
 
 std::vector<std::string> ConfigManager::get_keys(const std::string& pattern) const {
@@ -296,11 +296,11 @@ bool ConfigManager::set_bool(const std::string& key, bool value) {
 bool ConfigManager::validate(std::vector<std::string>& errors) const {
     errors.clear();
     
-    if (server_config_.port == 0) {
+    if (config_.port == 0) {
         errors.push_back("Invalid port number");
     }
     
-    if (server_config_.maxmemory == 0) {
+    if (config_.maxmemory == 0) {
         errors.push_back("maxmemory should be greater than 0");
     }
     

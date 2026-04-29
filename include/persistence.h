@@ -91,7 +91,7 @@ private:
     
     // 私有方法
     bool save_rdb_internal(const std::string& filename);
-    bool load_rdb_internal(const std::string& filename);
+    size_t load_rdb_internal(const std::string& filename);
     void append_aof_command(const std::string& command);
     void aof_sync_loop();
     bool rewrite_aof_internal();
@@ -153,9 +153,9 @@ public:
     /**
      * @brief 从RDB文件加载数据
      * @param filename 文件名（可选）
-     * @return true 如果成功
+     * @return 加载的条目数（0表示失败或无数据）
      */
-    bool load_rdb(const std::string& filename = "");
+    size_t load_rdb(const std::string& filename = "");
     
     /**
      * @brief 检查是否正在进行RDB保存
@@ -180,9 +180,9 @@ public:
     /**
      * @brief 从AOF文件加载数据
      * @param filename 文件名（可选）
-     * @return true 如果成功
+     * @return 执行的命令数（0表示失败或无数据）
      */
-    bool load_aof(const std::string& filename = "");
+    size_t load_aof(const std::string& filename = "");
     
     /**
      * @brief 触发AOF重写

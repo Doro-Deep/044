@@ -100,7 +100,7 @@ bool PersistenceManager::save_rdb_internal(const std::string& filename) {
     return true;
 }
 
-bool PersistenceManager::load_rdb_internal(const std::string& filename) {
+size_t PersistenceManager::load_rdb_internal(const std::string& filename) {
     std::string actual_filename = filename.empty() ? rdb_config_.filename : filename;
     
     LOG_INFO("Loading RDB from: " + actual_filename);
@@ -108,7 +108,7 @@ bool PersistenceManager::load_rdb_internal(const std::string& filename) {
     std::ifstream file(actual_filename, std::ios::binary);
     if (!file.is_open()) {
         LOG_WARNING("RDB file not found: " + actual_filename);
-        return false;
+        return 0;
     }
     
     char header[20] = {0};
@@ -116,7 +116,7 @@ bool PersistenceManager::load_rdb_internal(const std::string& filename) {
     if (std::string(header).find("DCACHE_RDB") == std::string::npos) {
         LOG_ERROR("Invalid RDB file format");
         file.close();
-        return false;
+        return 0;
     }
     
     size_t loaded = 0;
@@ -139,7 +139,7 @@ bool PersistenceManager::load_rdb_internal(const std::string& filename) {
     
     file.close();
     LOG_INFO("RDB loaded successfully. Entries: " + std::to_string(loaded));
-    return true;
+    return loaded;
 }
 
 std::string PersistenceManager::serialize_entry_rdb(const CacheEntry& entry) {
@@ -220,7 +220,7 @@ void PersistenceManager::set_aof_config(const AOFSyncConfig& config) {
     aof_config_ = config;
 }
 
-bool PersistenceManager::load_aof(const std::string& filename) {
+size_t PersistenceManager::load_aof(const std::string& filename) {
     std::string actual_filename = filename.empty() ? aof_config_.filename : filename;
     
     LOG_INFO("Loading AOF from: " + actual_filename);
@@ -228,7 +228,7 @@ bool PersistenceManager::load_aof(const std::string& filename) {
     std::ifstream file(actual_filename);
     if (!file.is_open()) {
         LOG_WARNING("AOF file not found: " + actual_filename);
-        return false;
+        return 0;
     }
     
     std::string line;
@@ -274,7 +274,7 @@ bool PersistenceManager::load_aof(const std::string& filename) {
     
     file.close();
     LOG_INFO("AOF loaded successfully. Commands executed: " + std::to_string(commands_executed));
-    return true;
+    return commands_executed;
 }
 
 bool PersistenceManager::rewrite_aof_internal() {
@@ -368,7 +368,7 @@ void PersistenceManager::save_rdb_async(const std::string& filename) {
     });
 }
 
-bool PersistenceManager::load_rdb(const std::string& filename) {
+size_t PersistenceManager::load_rdb(const std::string& filename) {
     return load_rdb_internal(filename);
 }
 
@@ -477,30 +477,31 @@ size_t CacheWarmer::warm_from_rdb(const std::string& filename) {
     
     LOG_INFO("Warming cache from RDB: " + filename);
     
-    size_t before = cache_->count();
-    
-    if (persistence_) {
-        persistence_->load_rdb(filename);
+    if (!persistence_) {
+        LOG_ERROR("PersistenceManager is null, cannot load RDB");
+        return 0;
     }
     
-    size_t after = cache_->count();
-    LOG_INFO("Cache warm completed. Loaded " + std::to_string(after - before) + " entries");
+    size_t loaded = persistence_->load_rdb(filename);
+    LOG_INFO("Cache warm completed. Loaded " + std::to_string(loaded) + " entries");
     
-    return after - before;
+    return loaded;
 }
 
 size_t CacheWarmer::warm_from_aof(const std::string& filename) {
-    if (!cache_ || !persistence_) return 0;
+    if (!cache_) return 0;
     
     LOG_INFO("Warming cache from AOF: " + filename);
     
-    size_t before = cache_->count();
-    persistence_->load_aof(filename);
-    size_t after = cache_->count();
+    if (!persistence_) {
+        LOG_ERROR("PersistenceManager is null, cannot load AOF");
+        return 0;
+    }
     
-    LOG_INFO("Cache warm completed. Loaded " + std::to_string(after - before) + " entries");
+    size_t loaded = persistence_->load_aof(filename);
+    LOG_INFO("Cache warm completed. Loaded " + std::to_string(loaded) + " entries");
     
-    return after - before;
+    return loaded;
 }
 
 size_t CacheWarmer::warm_from_map(const std::unordered_map<std::string, std::string>& data,
